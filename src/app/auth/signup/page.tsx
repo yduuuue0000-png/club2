@@ -1,10 +1,10 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
+import { CLUB_LIST } from '@/constants/clubs'
 
 const ALLOWED_DOMAINS = ['ac.kr', 'edu']
 
@@ -13,9 +13,12 @@ function isSchoolEmail(email: string) {
 }
 
 export default function SignupPage() {
-  const router = useRouter()
   const supabase = createClient()
-  const [form, setForm] = useState({ name: '', email: '', password: '', student_id: '', department: '', phone: '' })
+  const [form, setForm] = useState({
+    name: '', email: '', password: '',
+    student_id: '', department: '', phone: '',
+    club_name: '', is_president: false,
+  })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
@@ -28,6 +31,7 @@ export default function SignupPage() {
     if (!form.student_id.trim()) e.student_id = '학번을 입력해주세요'
     if (!form.department.trim()) e.department = '학과를 입력해주세요'
     if (!form.phone.trim()) e.phone = '연락처를 입력해주세요'
+    if (!form.club_name) e.club_name = '소속 동아리를 선택해주세요'
     return e
   }
 
@@ -58,6 +62,8 @@ export default function SignupPage() {
         student_id: form.student_id,
         department: form.department,
         phone: form.phone,
+        club_name: form.club_name,
+        is_president: form.is_president,
       })
     }
 
@@ -80,7 +86,7 @@ export default function SignupPage() {
     )
   }
 
-  const field = (key: keyof typeof form) => ({
+  const field = (key: keyof Omit<typeof form, 'is_president' | 'club_name'>) => ({
     value: form[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [key]: e.target.value })),
     error: errors[key],
@@ -97,6 +103,34 @@ export default function SignupPage() {
           <Input label="학번" placeholder="20231234" {...field('student_id')} />
           <Input label="학과" placeholder="컴퓨터공학과" {...field('department')} />
           <Input label="연락처" type="tel" placeholder="010-1234-5678" {...field('phone')} />
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700">소속 동아리</label>
+            <select
+              value={form.club_name}
+              onChange={e => setForm(f => ({ ...f, club_name: e.target.value }))}
+              className={`block w-full rounded-lg border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                errors.club_name ? 'border-red-300' : 'border-gray-300'
+              }`}
+            >
+              <option value="">동아리를 선택해주세요</option>
+              {CLUB_LIST.map(club => (
+                <option key={club} value={club}>{club}</option>
+              ))}
+            </select>
+            {errors.club_name && <p className="mt-1 text-xs text-red-600">{errors.club_name}</p>}
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={form.is_president}
+              onChange={e => setForm(f => ({ ...f, is_president: e.target.checked }))}
+              className="h-4 w-4 rounded border-gray-300 text-indigo-600"
+            />
+            이 동아리의 회장입니다
+          </label>
+
           <Button type="submit" loading={loading} className="w-full" size="lg">
             가입하기
           </Button>
